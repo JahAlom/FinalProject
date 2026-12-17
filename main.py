@@ -63,3 +63,18 @@ async def put_customer(id: int, customer: Customer):
             "phone": customer.phone
         }
 
+#Delete Customer Endpoint (Used to delete a customer)
+@app.delete("/customers/{id}")
+async def delete_customer(id: int):
+    try:
+        cursor.execute('DELETE FROM customers WHERE id=?;', (id,))
+
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Customer not found")
+        else:
+            connection.commit()
+            return {"message": f"Customer {id} was deleted"}
+
+    except sqlite3.IntegrityError:
+        connection.rollback()
+        raise HTTPException(status_code=409, detail="Customer has existing orders")
