@@ -199,3 +199,32 @@ async def post_order(order: Order):
     except sqlite3.IntegrityError:
         connection.rollback()
         raise HTTPException(status_code=400, detail="Invalid customer/item ID")
+
+#Put Order Endpoint (Used to update an order)
+@app.put("/orders/{id}")
+async def put_order(id: int, order: Order):
+    try:
+        cursor.execute('UPDATE orders SET timestamp=?, cust_id=?, notes=? WHERE id=?;', (order.timestamp, order.cust_id, order.notes, id))
+
+        if cursor.rowcount == 0:
+            connection.rollback()
+            raise HTTPException(status_code=404, detail="Order not found")
+
+        cursor.execute('DELETE FROM item_list WHERE order_id=?;', (id,))
+
+        for item_id in order.items:
+            cursor.execute('INSERT INTO item_list (order_id, item_id) VALUES (?, ?);', (id, item_id))
+
+        connection.commit()
+
+        return {
+            "id": id,
+            "timestamp": order.timestamp,
+            "cust_id": order.cust_id,
+            "notes": order.notes,
+            "items": order.items
+        }
+
+    except sqlite3.IntegrityError:
+        connection.rollback()
+        raise HTTPException(status_code=400, detail="Invalid customer/item ID")
