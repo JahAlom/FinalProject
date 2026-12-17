@@ -130,3 +130,19 @@ async def put_item(id: int, item: Item):
             "name": item.name,
             "price": item.price
         }
+
+#Delete Item Endpoint (Used to delete an item)
+@app.delete("/items/{id}")
+async def delete_item(id: int):
+    try:
+        cursor.execute('DELETE FROM items WHERE id=?;', (id,))
+
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Item not found")
+        else:
+            connection.commit()
+            return {"message": f"Item {id} was deleted"}
+
+    except sqlite3.IntegrityError:
+        connection.rollback()
+        raise HTTPException(status_code=409, detail="Item is a part of an already existing order")
