@@ -46,3 +46,20 @@ async def post_customer(customer: Customer):
         "name": customer.name,
         "phone": customer.phone
     }
+
+#Put Customer Endpoint (Used to update a customer)
+@app.put("/customers/{id}")
+async def put_customer(id: int, customer: Customer):
+    cursor.execute('UPDATE customers SET name=?, phone=? WHERE id=?;', (customer.name, customer.phone, id))
+
+    if cursor.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    else:
+        connection.commit()
+
+        return {
+            "id": id,
+            "name": customer.name,
+            "phone": customer.phone
+        }
+
