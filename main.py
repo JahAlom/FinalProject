@@ -102,4 +102,17 @@ async def get_item(id: int):
             "price": item[2]
         }
 
+#Post Item Endpoint (Used to create an item)
+@app.post("/items")
+async def post_item(item: Item):
+    cursor.execute('INSERT INTO items (name, price) VALUES (?, ?);', (item.name, item.price))
+    item_id = cursor.lastrowid
+    connection.commit()
+
+    return {
+        "id": item_id,
+        "name": item.name,
+        "price": item.price
+    }
+
 
