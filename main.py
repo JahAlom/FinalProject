@@ -175,3 +175,27 @@ async def get_order(id: int):
             "notes": order[3],
             "items": [item[0] for item in items]
         }
+
+#Post Order Endpoint (Used to create an order)
+@app.post("/orders")
+async def post_order(order: Order):
+    try:
+        cursor.execute('INSERT INTO orders (timestamp, cust_id, notes) VALUES (?, ?, ?);', (order.timestamp, order.cust_id, order.notes))
+        order_id = cursor.lastrowid
+
+        for item_id in order.items:
+            cursor.execute('INSERT INTO item_list (order_id, item_id) VALUES (?, ?);', (order_id, item_id))
+
+        connection.commit()
+
+        return {
+            "id": order_id,
+            "timestamp": order.timestamp,
+            "cust_id": order.cust_id,
+            "notes": order.notes,
+            "items": order.items
+        }
+
+    except sqlite3.IntegrityError:
+        connection.rollback()
+        raise HTTPException(status_code=400, detail="Invalid customer/item ID")
