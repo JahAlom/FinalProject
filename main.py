@@ -79,3 +79,27 @@ async def delete_customer(id: int):
     except sqlite3.IntegrityError:
         connection.rollback()
         raise HTTPException(status_code=409, detail="Customer has existing orders")
+
+#Items structure
+class Item(BaseModel):
+    name: str
+    price: float
+
+#Items
+
+#Get Item Endpoint (Used to retrieve a item info JSON structure)
+@app.get("/items/{id}")
+async def get_item(id: int):
+    cursor.execute('SELECT id, name, price FROM items WHERE id=?;', (id,))
+    item = cursor.fetchone()
+
+    if item == None:
+        raise HTTPException(status_code=404, detail="Item not found")
+    else:
+        return {
+            "id": item[0],
+            "name": item[1],
+            "price": item[2]
+        }
+
+
