@@ -115,4 +115,18 @@ async def post_item(item: Item):
         "price": item.price
     }
 
+#Put Item Endpoint (Used to update an item)
+@app.put("/items/{id}")
+async def put_item(id: int, item: Item):
+    cursor.execute('UPDATE items SET name=?, price=? WHERE id=?;', (item.name, item.price, id))
 
+    if cursor.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Item not found")
+    else:
+        connection.commit()
+
+        return {
+            "id": id,
+            "name": item.name,
+            "price": item.price
+        }
