@@ -1,3 +1,4 @@
+"""REST API Final Project to test Customers, Items, and Orders."""
 #Jahurul Alom
 #IS_601 Final Project
 
@@ -15,6 +16,8 @@ cursor.execute("PRAGMA foreign_keys = ON")
 
 #Customers structure
 class Customer(BaseModel):
+    """Showcases a Customer's name and phone number."""
+
     name: str
     phone: str
 
@@ -23,22 +26,25 @@ class Customer(BaseModel):
 #Get Customer Endpoint (Used to retrieve a customer info JSON structure)
 @app.get("/customers/{id}")
 async def get_customer(id: int):
+    """Used to retrieved customer info with ID"""
     cursor.execute('SELECT id, name, phone FROM customers WHERE id=?;', (id,))
     customer = cursor.fetchone()
 
-    if customer == None:
+    if customer is None:
         raise HTTPException(status_code=404, detail="Customer not found")
-    else:
-        return {
-            "id": customer[0],
-            "name": customer[1],
-            "phone": customer[2]
-        }
+
+    return {
+        "id": customer[0],
+        "name": customer[1],
+        "phone": customer[2]
+    }
 
 #Post Customer Endpoint (Used to create a customer)
 @app.post("/customers")
 async def post_customer(customer: Customer):
-    cursor.execute('INSERT INTO customers (name, phone) VALUES (?, ?);', (customer.name, customer.phone))
+    """Used to create customer info"""
+    cursor.execute('INSERT INTO customers (name, phone) VALUES (?, ?);',
+                   (customer.name, customer.phone))
     customer_id = cursor.lastrowid
     connection.commit()
 
@@ -51,30 +57,33 @@ async def post_customer(customer: Customer):
 #Put Customer Endpoint (Used to update a customer)
 @app.put("/customers/{id}")
 async def put_customer(id: int, customer: Customer):
-    cursor.execute('UPDATE customers SET name=?, phone=? WHERE id=?;', (customer.name, customer.phone, id))
+    """Used to update customer info"""
+    cursor.execute('UPDATE customers SET name=?, phone=? WHERE id=?;',
+                   (customer.name, customer.phone, id))
 
     if cursor.rowcount == 0:
         raise HTTPException(status_code=404, detail="Customer not found")
-    else:
-        connection.commit()
 
-        return {
-            "id": id,
-            "name": customer.name,
-            "phone": customer.phone
-        }
+    connection.commit()
+
+    return {
+        "id": id,
+        "name": customer.name,
+        "phone": customer.phone
+    }
 
 #Delete Customer Endpoint (Used to delete a customer)
 @app.delete("/customers/{id}")
 async def delete_customer(id: int):
+    """Used to delete customer info"""
     try:
         cursor.execute('DELETE FROM customers WHERE id=?;', (id,))
 
         if cursor.rowcount == 0:
             raise HTTPException(status_code=404, detail="Customer not found")
-        else:
-            connection.commit()
-            return {"message": f"Customer {id} was deleted"}
+
+        connection.commit()
+        return {"message": f"Customer {id} was deleted"}
 
     except sqlite3.IntegrityError:
         connection.rollback()
@@ -82,6 +91,8 @@ async def delete_customer(id: int):
 
 #Items structure
 class Item(BaseModel):
+    """Showcases an Item's name and price."""
+
     name: str
     price: float
 
@@ -90,21 +101,23 @@ class Item(BaseModel):
 #Get Item Endpoint (Used to retrieve a item info JSON structure)
 @app.get("/items/{id}")
 async def get_item(id: int):
+    """Used to retrieved item info"""
     cursor.execute('SELECT id, name, price FROM items WHERE id=?;', (id,))
     item = cursor.fetchone()
 
-    if item == None:
+    if item is None:
         raise HTTPException(status_code=404, detail="Item not found")
-    else:
-        return {
-            "id": item[0],
-            "name": item[1],
-            "price": item[2]
-        }
+
+    return {
+        "id": item[0],
+        "name": item[1],
+        "price": item[2]
+    }
 
 #Post Item Endpoint (Used to create an item)
 @app.post("/items")
 async def post_item(item: Item):
+    """Used to create an item"""
     cursor.execute('INSERT INTO items (name, price) VALUES (?, ?);', (item.name, item.price))
     item_id = cursor.lastrowid
     connection.commit()
@@ -118,30 +131,32 @@ async def post_item(item: Item):
 #Put Item Endpoint (Used to update an item)
 @app.put("/items/{id}")
 async def put_item(id: int, item: Item):
+    """Used to update an item"""
     cursor.execute('UPDATE items SET name=?, price=? WHERE id=?;', (item.name, item.price, id))
 
     if cursor.rowcount == 0:
         raise HTTPException(status_code=404, detail="Item not found")
-    else:
-        connection.commit()
 
-        return {
-            "id": id,
-            "name": item.name,
-            "price": item.price
-        }
+    connection.commit()
+
+    return {
+        "id": id,
+        "name": item.name,
+        "price": item.price
+    }
 
 #Delete Item Endpoint (Used to delete an item)
 @app.delete("/items/{id}")
 async def delete_item(id: int):
+    """Used to delete an item"""
     try:
         cursor.execute('DELETE FROM items WHERE id=?;', (id,))
 
         if cursor.rowcount == 0:
             raise HTTPException(status_code=404, detail="Item not found")
-        else:
-            connection.commit()
-            return {"message": f"Item {id} was deleted"}
+
+        connection.commit()
+        return {"message": f"Item {id} was deleted"}
 
     except sqlite3.IntegrityError:
         connection.rollback()
@@ -149,6 +164,8 @@ async def delete_item(id: int):
 
 #Orders structure
 class Order(BaseModel):
+    """Showcases an Customers Order and the items inside."""
+
     timestamp: int
     cust_id: int
     notes: str
@@ -159,32 +176,36 @@ class Order(BaseModel):
 #Get Order Endpoint (Used to retrieve an order)
 @app.get("/orders/{id}")
 async def get_order(id: int):
+    """Used to retrieved order info"""
     cursor.execute('SELECT id, timestamp, cust_id, notes FROM orders WHERE id=?;', (id,))
     order = cursor.fetchone()
 
-    if order == None:
+    if order is None:
         raise HTTPException(status_code=404, detail="Order not found")
-    else:
-        cursor.execute('SELECT item_id FROM item_list WHERE order_id=?;', (id,))
-        items = cursor.fetchall()
 
-        return {
-            "id": order[0],
-            "timestamp": order[1],
-            "cust_id": order[2],
-            "notes": order[3],
-            "items": [item[0] for item in items]
-        }
+    cursor.execute('SELECT item_id FROM item_list WHERE order_id=?;', (id,))
+    items = cursor.fetchall()
+
+    return {
+        "id": order[0],
+        "timestamp": order[1],
+        "cust_id": order[2],
+        "notes": order[3],
+        "items": [item[0] for item in items]
+    }
 
 #Post Order Endpoint (Used to create an order)
 @app.post("/orders")
 async def post_order(order: Order):
+    """Used to create an order"""
     try:
-        cursor.execute('INSERT INTO orders (timestamp, cust_id, notes) VALUES (?, ?, ?);', (order.timestamp, order.cust_id, order.notes))
+        cursor.execute('INSERT INTO orders (timestamp, cust_id, notes) VALUES (?, ?, ?);',
+                       (order.timestamp, order.cust_id, order.notes))
         order_id = cursor.lastrowid
 
         for item_id in order.items:
-            cursor.execute('INSERT INTO item_list (order_id, item_id) VALUES (?, ?);', (order_id, item_id))
+            cursor.execute('INSERT INTO item_list (order_id, item_id) VALUES (?, ?);',
+                           (order_id, item_id))
 
         connection.commit()
 
@@ -203,8 +224,10 @@ async def post_order(order: Order):
 #Put Order Endpoint (Used to update an order)
 @app.put("/orders/{id}")
 async def put_order(id: int, order: Order):
+    """Used to update an order"""
     try:
-        cursor.execute('UPDATE orders SET timestamp=?, cust_id=?, notes=? WHERE id=?;', (order.timestamp, order.cust_id, order.notes, id))
+        cursor.execute('UPDATE orders SET timestamp=?, cust_id=?, notes=? WHERE id=?;',
+                       (order.timestamp, order.cust_id, order.notes, id))
 
         if cursor.rowcount == 0:
             connection.rollback()
@@ -213,7 +236,8 @@ async def put_order(id: int, order: Order):
         cursor.execute('DELETE FROM item_list WHERE order_id=?;', (id,))
 
         for item_id in order.items:
-            cursor.execute('INSERT INTO item_list (order_id, item_id) VALUES (?, ?);', (id, item_id))
+            cursor.execute('INSERT INTO item_list (order_id, item_id) VALUES (?, ?);',
+                           (id, item_id))
 
         connection.commit()
 
@@ -232,11 +256,12 @@ async def put_order(id: int, order: Order):
 #Delete Order Endpoint (Used to delete an order)
 @app.delete("/orders/{id}")
 async def delete_order(id: int):
+    """Used to delete an order"""
     cursor.execute('DELETE FROM orders WHERE id=?;', (id,))
 
     if cursor.rowcount == 0:
         connection.rollback()
         raise HTTPException(status_code=404, detail="Order not found")
-    else:
-        connection.commit()
-        return {"message": f"Order {id} was deleted"}
+
+    connection.commit()
+    return {"message": f"Order {id} was deleted"}
