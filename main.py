@@ -36,6 +36,7 @@ async def get_customer(id: int):
         }
 
 #Post Customer Endpoint (Used to create a customer)
+@app.post("/customers")
 async def post_customer(customer: Customer):
     cursor.execute('INSERT INTO customers (name, phone) VALUES (?, ?);', (customer.name, customer.phone))
     customer_id = cursor.lastrowid
