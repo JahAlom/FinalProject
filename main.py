@@ -1,10 +1,34 @@
 #Jahurul Alom
 #IS_601 Final Project
 
-from fastapi import FastAPI
+#sqllite3 being imported and API being created and initialized as well as exceptions being created
+import sqlite3
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 
 app = FastAPI()
 
-@app.get("/")
-async def home():
-    return {"message": "Dosa Restauraunt API"}
+#Connection to database created
+connection = sqlite3.connect("db.sqlite", check_same_thread=False)
+cursor = connection.cursor()
+cursor.execute("PRAGMA foreign_keys = ON")
+
+#Customers structure
+class Customer(BaseModel):
+    name: str
+    phone: str
+
+#Customers
+@app.get("/customers/{id}")
+async def get_customer(id: int):
+    cursor.execute('SELECT id, name, phone FROM customers WHERE id=?;', (id,))
+    customer = cursor.fetchone()
+
+    if customer == None:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    else:
+        return {
+            "id": customer[0],
+            "name": customer[1],
+            "phone": customer[2]
+        }
