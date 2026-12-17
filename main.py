@@ -146,3 +146,32 @@ async def delete_item(id: int):
     except sqlite3.IntegrityError:
         connection.rollback()
         raise HTTPException(status_code=409, detail="Item is a part of an already existing order")
+
+#Orders structure
+class Order(BaseModel):
+    timestamp: int
+    cust_id: int
+    notes: str
+    items: list[int]
+
+#Orders
+
+#Get Order Endpoint (Used to retrieve an order)
+@app.get("/orders/{id}")
+async def get_order(id: int):
+    cursor.execute('SELECT id, timestamp, cust_id, notes FROM orders WHERE id=?;', (id,))
+    order = cursor.fetchone()
+
+    if order == None:
+        raise HTTPException(status_code=404, detail="Order not found")
+    else:
+        cursor.execute('SELECT item_id FROM item_list WHERE order_id=?;', (id,))
+        items = cursor.fetchall()
+
+        return {
+            "id": order[0],
+            "timestamp": order[1],
+            "cust_id": order[2],
+            "notes": order[3],
+            "items": [item[0] for item in items]
+        }
