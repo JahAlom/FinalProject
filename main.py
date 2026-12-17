@@ -228,3 +228,15 @@ async def put_order(id: int, order: Order):
     except sqlite3.IntegrityError:
         connection.rollback()
         raise HTTPException(status_code=400, detail="Invalid customer/item ID")
+
+#Delete Order Endpoint (Used to delete an order)
+@app.delete("/orders/{id}")
+async def delete_order(id: int):
+    cursor.execute('DELETE FROM orders WHERE id=?;', (id,))
+
+    if cursor.rowcount == 0:
+        connection.rollback()
+        raise HTTPException(status_code=404, detail="Order not found")
+    else:
+        connection.commit()
+        return {"message": f"Order {id} was deleted"}
