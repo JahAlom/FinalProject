@@ -19,6 +19,8 @@ class Customer(BaseModel):
     phone: str
 
 #Customers
+
+#Get Customer Endpoint (Used to retrieve a customer info JSON structure)
 @app.get("/customers/{id}")
 async def get_customer(id: int):
     cursor.execute('SELECT id, name, phone FROM customers WHERE id=?;', (id,))
@@ -32,3 +34,15 @@ async def get_customer(id: int):
             "name": customer[1],
             "phone": customer[2]
         }
+
+#Post Customer Endpoint (Used to create a customer)
+async def post_customer(customer: Customer):
+    cursor.execute('INSERT INTO customers (name, phone) VALUES (?, ?);', (customer.name, customer.phone))
+    customer_id = cursor.lastrowid
+    connection.commit()
+
+    return {
+        "id": customer_id,
+        "name": customer.name,
+        "phone": customer.phone
+    }
